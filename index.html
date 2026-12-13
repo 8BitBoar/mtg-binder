@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Binder · MTG Collection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#121014; --panel:#1b191e; --panel2:#232027; --line:#322d37; --text:#ede7da; --muted:#9c9389;
+  --gold:#d4af5a; --gold2:#a8862f; --teal:#4fb3a5; --amber:#e0a43a; --red:#d9594c; --radius:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(212,175,90,.07), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(79,179,165,.05), transparent 60%),
+    var(--bg);
+  color:var(--text); font:14px/1.45 Inter, system-ui, -apple-system, Segoe UI, sans-serif; min-height:100vh;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--gold)}
+.hidden{display:none!important}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:rgba(18,16,20,.92);backdrop-filter:blur(8px);
+  border-bottom:2px dashed rgba(212,175,90,.28);padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand h1{font:700 22px/1 Cinzel, serif;letter-spacing:.06em;margin:0;color:var(--gold)}
+.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-top:3px}
+.sync{width:12px;height:12px;border-radius:50%;background:#6b6570;border:0;padding:0;cursor:pointer;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.04)}
+.sync.syncing{background:var(--gold);animation:pulse 1s infinite}
+.sync.dirty{background:var(--amber)}
+.sync.ok{background:var(--teal)}
+.sync.error{background:var(--red)}
+@keyframes pulse{50%{opacity:.35}}
+.stats{display:flex;gap:18px;margin-left:auto;align-items:baseline;flex-wrap:wrap}
+.stat b{font:600 17px Inter;display:block}
+.stat span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#4a4350}
+.btn.primary{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1a1408;border-color:transparent;font-weight:600}
+.btn.primary:disabled{opacity:.5;cursor:default}
+.btn.danger{color:var(--red)}
+.btn.small{padding:4px 9px;font-size:12px}
+.linkbtn{background:none;border:0;color:var(--gold);cursor:pointer;padding:0;text-decoration:underline;font-size:12px}
+
+main{max-width:1400px;margin:0 auto;padding:18px 20px 40px}
+
+/* add panel */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+#add{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+@media (max-width:820px){#add{grid-template-columns:1fr}}
+#add h2,.sheet h2{font:600 15px Cinzel,serif;letter-spacing:.06em;margin:0 0 8px;color:var(--gold)}
+textarea,input[type=text],input[type=password],input[type=number],select{
+  background:#141216;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;outline:none}
+textarea:focus,input:focus,select:focus{border-color:var(--gold2)}
+textarea{min-height:110px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.hint{color:var(--muted);font-size:12px;margin-top:6px}
+.hint code{background:#141216;border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11.5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.row label{color:var(--muted);font-size:12px;display:flex;gap:6px;align-items:center}
+.row select,.row input{width:auto}
+.tagwrap{flex:1 1 220px}
+#log{max-height:230px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+#log:empty::before{content:"Added cards show up here.";color:var(--muted);font-size:12px}
+.logrow{display:flex;gap:8px;align-items:center;background:var(--panel2);border-radius:8px;padding:5px 8px;font-size:12.5px}
+.logrow img{width:28px;height:39px;border-radius:2px;object-fit:cover;flex:none}
+.logrow .t{flex:1;min-width:0}
+.logrow .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logrow .sub{color:var(--muted);font-size:11.5px}
+.logrow.err{border-left:3px solid var(--red)}
+.logrow.ok{border-left:3px solid var(--teal)}
+.logrow.wait{border-left:3px solid var(--line);opacity:.7}
+
+/* toolbar */
+#toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0 12px}
+#toolbar input[type=text]{flex:1 1 220px;width:auto}
+#toolbar select{width:auto}
+.colors{display:flex;gap:3px;background:#141216;border:1px solid var(--line);border-radius:8px;padding:3px}
+.colors button{background:none;border:0;border-radius:6px;padding:3px;cursor:pointer;opacity:.38;display:flex;align-items:center;min-width:24px;justify-content:center}
+.colors button.on{opacity:1;background:var(--panel2)}
+.colors img{width:18px;height:18px}
+.colors .m{font:700 11px Inter;color:var(--gold);width:18px;height:18px;border-radius:50%;border:1px solid var(--gold2);display:flex;align-items:center;justify-content:center}
+.showing{color:var(--muted);font-size:12px;margin:0 0 10px}
+
+/* grid */
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px}
+.tile{background:none;border:0;padding:0;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:5px}
+.art{position:relative;aspect-ratio:488/680;border-radius:4.75%/3.5%;overflow:hidden;background:var(--panel2);
+  box-shadow:0 4px 14px rgba(0,0,0,.45);transition:transform .12s}
+.tile:hover .art{transform:translateY(-3px)}
+.art img{width:100%;height:100%;object-fit:cover;display:block}
+.art .noimg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:var(--muted)}
+.qty{position:absolute;top:6px;right:6px;background:rgba(10,9,12,.85);color:var(--gold);border:1px solid var(--gold2);
+  border-radius:999px;font:600 12px Inter;padding:1px 8px}
+.fin{position:absolute;bottom:6px;left:6px;background:rgba(10,9,12,.85);border-radius:999px;font:600 10px Inter;letter-spacing:.08em;padding:2px 7px;text-transform:uppercase}
+.foil::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:color-dodge;opacity:.35;
+  background:linear-gradient(125deg,transparent 20%,rgba(255,80,180,.5) 35%,rgba(80,220,255,.5) 50%,rgba(255,240,90,.5) 65%,transparent 80%);
+  background-size:250% 250%;animation:sheen 6s linear infinite}
+@keyframes sheen{from{background-position:0% 0%}to{background-position:250% 250%}}
+.cap{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;padding:0 2px}
+.cap .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap .pr{color:var(--muted);flex:none}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--line);padding:6px 8px}
+td{border-bottom:1px solid #26222a;padding:6px 8px;vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--panel)}
+td.num,th.num{text-align:right}
+.ms{width:15px;height:15px;vertical-align:-2px;margin:0 1px}
+.rar{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.rar.common{background:#8e8a85}.rar.uncommon{background:#a8c3cf}.rar.rare{background:#d8b65a}.rar.mythic{background:#e2652d}.rar.special,.rar.bonus{background:#a66be0}
+
+.empty{text-align:center;color:var(--muted);padding:50px 20px}
+.empty h3{font:600 18px Cinzel,serif;color:var(--text);margin:0 0 6px}
+#more{display:block;margin:20px auto 0}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(5,4,7,.72);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(860px,100%);padding:20px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.sheet.narrow{width:min(520px,100%)}
+.x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
+.detail{display:grid;grid-template-columns:300px 1fr;gap:22px}
+@media (max-width:700px){.detail{grid-template-columns:1fr}}
+.detail .art{box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.detail h2{font:700 21px Cinzel,serif;color:var(--text);margin:0 26px 4px 0;letter-spacing:.02em}
+.type{color:var(--muted);margin-bottom:10px}
+.oracle{background:#141216;border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap;font-size:13px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:8px 10px;align-items:center;margin-top:14px}
+.kv>span{color:var(--muted);font-size:12px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper b{min-width:28px;text-align:center;font-size:16px}
+.prices{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}
+.prices em{color:var(--muted);font-style:normal;font-size:11px;text-transform:uppercase;margin-right:3px}
+.field{margin-top:10px}
+.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sep{border:0;border-top:1px solid var(--line);margin:16px 0}
+
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;transition:.2s;
+  background:#2a2630;border:1px solid var(--line);border-radius:10px;padding:9px 14px;z-index:60;max-width:90vw;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%)}
+footer{color:#6f6872;font-size:11.5px;text-align:center;padding:10px 20px 30px;max-width:900px;margin:0 auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="5" y="3" width="22" height="26" rx="2.5" fill="#2a2330" stroke="#d4af5a" stroke-width="1.5"/>
+      <line x1="9" y1="3" x2="9" y2="29" stroke="#d4af5a" stroke-width="1.2" stroke-dasharray="2 2"/>
+      <path d="M18 9 l3.2 6.6 -3.2 6.6 -3.2 -6.6z" fill="#d4af5a"/>
+    </svg>
+    <div><h1>The Binder</h1><small>MTG collection</small></div>
+    <button class="sync" id="sync" title="Not connected"></button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sUnique">0</b><span>Printings</span></div>
+    <div class="stat"><b id="sTotal">0</b><span>Cards</span></div>
+    <div class="stat"><b id="sValue">$0.00</b><span>Value (USD)</span></div>
+    <button class="btn" id="btnSettings">Settings</button>
+  </div>
+</header>
+
+<main>
+  <section id="add">
+    <div class="panel">
+      <h2>Add cards</h2>
+      <textarea id="input" placeholder="https://scryfall.com/card/mh3/241/nadu-winged-wisdom&#10;4x https://scryfall.com/card/fdn/138/...&#10;mh3 241&#10;Sol Ring (C21) 263 foil&#10;Lightning Bolt"></textarea>
+      <div class="hint">One per line: a Scryfall card link, <code>set number</code>, <code>Name (SET) 123</code>, or just a card name. Start a line with <code>4x</code> for copies; end it with <code>foil</code> or <code>etched</code>. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> adds.</div>
+      <div class="row">
+        <label>Copies <input type="number" id="addQty" min="1" max="999" value="1" style="width:64px"></label>
+        <label>Finish <select id="addFinish"><option value="nonfoil">Non-foil</option><option value="foil">Foil</option><option value="etched">Etched</option></select></label>
+        <label class="tagwrap">Tags <input type="text" id="addTags" placeholder="e.g. trade binder, commander" style="width:100%"></label>
+        <button class="btn primary" id="btnAdd">Add</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Just added <span id="progress" class="hint" style="font-family:Inter"></span></h2>
+      <div id="log"></div>
+    </div>
+  </section>
+
+  <section id="toolbar">
+    <input type="text" id="q" placeholder="Search name, type or rules text…">
+    <div class="colors" id="colors"></div>
+    <select id="fRarity"><option value="">Any rarity</option><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="mythic">Mythic</option><option value="special">Special / bonus</option></select>
+    <select id="fSet"><option value="">Any set</option></select>
+    <select id="fTag"><option value="">Any tag</option></select>
+    <select id="fFinish"><option value="">Any finish</option><option value="nonfoil">Non-foil</option><option value="foil">Foil</option><option value="etched">Etched</option></select>
+    <select id="sort">
+      <option value="added">Recently added</option><option value="name">Name</option><option value="price">Price</option>
+      <option value="set">Set &amp; number</option><option value="cmc">Mana value</option><option value="rarity">Rarity</option><option value="qty">Copies</option>
+    </select>
+    <button class="btn" id="dir" title="Reverse order">↓</button>
+    <button class="btn" id="view">List view</button>
+  </section>
+  <p class="showing" id="showing"></p>
+  <section id="results"><div id="grid"></div></section>
+  <button class="btn hidden" id="more">Show more</button>
+</main>
+
+<footer>
+  Card data and images from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>; card images and text © Wizards of the Coast.
+  The Binder is unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards.
+</footer>
+
+<div class="overlay hidden" id="overlay"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ---------- basics ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = { col: 'binder.collection.v1', meta: 'binder.meta.v1', gh: 'binder.github.v1', ui: 'binder.ui.v1' };
+function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Could not save in this browser: ' + e.message); } }
+
+let state = normalize(load(LS.col, null));
+let meta = load(LS.meta, { sha: null, dirty: false });
+let gh = Object.assign({ owner: '8BitBoar', repo: 'mtg-binder-data', branch: 'main', path: 'collection.json', token: '', mode: 'auto' }, load(LS.gh, {}));
+let ui = Object.assign({ view: 'grid', sort: 'added', desc: true, finish: 'nonfoil' }, load(LS.ui, {}));
+const filters = { q: '', colors: new Set(), rarity: '', set: '', tag: '', finish: '' };
+const PAGE = 240; let limit = PAGE;
+let rev = 0;
+
+function normalize(d) {
+  if (!d || typeof d !== 'object') d = {};
+  if (!Array.isArray(d.cards)) d.cards = [];
+  d.cards = d.cards.filter(e => e && e.id && e.card).map(e => ({
+    key: e.id + '|' + (e.finish || 'nonfoil'), id: e.id, qty: Math.max(1, +e.qty || 1), finish: e.finish || 'nonfoil',
+    tags: Array.isArray(e.tags) ? e.tags : [], notes: e.notes || '', added: e.added || new Date().toISOString(), card: e.card
+  }));
+  return { app: 'the-binder', version: 1, updated: d.updated || null, cards: d.cards };
+}
+
+let toastT;
+function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+
+/* ---------- Scryfall ---------- */
+const SF = 'https://api.scryfall.com';
+const LANGS = new Set(['en','es','fr','de','it','pt','ja','ko','ru','zhs','zht','he','la','grc','ar','sa','ph','qya']);
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const API_WORDS = new Set(['named','search','random','collection','autocomplete','multiverse','mtgo','arena','tcgplayer','cardmarket']);
+let sfLast = 0;
+
+async function sf(path, opts = {}, gap = 110, tries = 0) {
+  const wait = sfLast + gap - Date.now();
+  if (wait > 0) await sleep(wait);
+  sfLast = Date.now();
+  let res;
+  try { res = await fetch(SF + path, { ...opts, headers: { Accept: 'application/json', ...(opts.headers || {}) } }); }
+  catch { throw new Error("Couldn't reach Scryfall"); }
+  if (res.status === 429 && tries < 3) { await sleep(2000 * (tries + 1)); return sf(path, opts, gap, tries + 1); }
+  const j = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(j?.details || `Scryfall error ${res.status}`);
+  return j;
+}
+
+function parseLine(raw) {
+  let s = raw.trim();
+  if (!s || s.startsWith('#') || s.startsWith('//')) return null;
+  let qty = null, finish = null, m;
+  if ((m = s.match(/^(\d{1,3})\s*x?\s+(.+)$/i))) { qty = +m[1]; s = m[2].trim(); }
+  if ((m = s.match(/\s+(?:\*f\*|\(foil\)|foil)$/i))) { finish = 'foil'; s = s.slice(0, m.index).trim(); }
+  else if ((m = s.match(/\s+(?:\*e\*|\(etched\)|etched)$/i))) { finish = 'etched'; s = s.slice(0, m.index).trim(); }
+  const base = { raw: raw.trim(), qty, finish };
+
+  if (/^https?:\/\//i.test(s) || /^(www\.|api\.)?scryfall\.(com|io)\//i.test(s) || /^cards\.scryfall\.io\//i.test(s)) {
+    let u;
+    try { u = new URL(/^https?:/i.test(s) ? s : 'https://' + s); } catch { return { ...base, error: 'Not a valid link' }; }
+    const segs = u.pathname.split('/').filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch { return x; } });
+    const host = u.hostname.toLowerCase();
+    if (host === 'api.scryfall.com' && segs[0] === 'cards') {
+      if (segs.length === 2 && UUID.test(segs[1])) return { ...base, kind: 'id', id: segs[1].match(UUID)[0] };
+      if (segs[1] && segs[2] && !API_WORDS.has(segs[1])) return { ...base, kind: 'set', set: segs[1], num: segs[2], lang: LANGS.has(segs[3]) ? segs[3] : null };
+    }
+    if (host === 'scryfall.com' || host === 'www.scryfall.com') {
+      if (segs[0] === 'card' && segs[1] && segs[2]) {
+        const lang = segs.length >= 5 && LANGS.has(segs[3]) ? segs[3] : null;
+        return { ...base, kind: 'set', set: segs[1], num: segs[2], lang };
+      }
+      return { ...base, error: "That Scryfall link isn't a single card page" };
+    }
+    if (host.endsWith('scryfall.io')) { const id = u.pathname.match(UUID); if (id) return { ...base, kind: 'id', id: id[0] }; }
+    return { ...base, error: 'Not a Scryfall card link' };
+  }
+  if ((m = s.match(/^(.*?)\s*\(([a-z0-9]{2,6})\)\s*(\S+)?\s*$/i))) {
+    if (m[3]) return { ...base, kind: 'set', set: m[2], num: m[3] };
+    return { ...base, kind: 'named', name: m[1], set: m[2] };
+  }
+  if ((m = s.match(/^([a-z0-9]{2,6})\s*(?:\s|\/|#|:)\s*(\d[\w★†-]*)$/i))) return { ...base, kind: 'set', set: m[1], num: m[2] };
+  if (/^[0-9a-f-]{36}$/i.test(s) && UUID.test(s)) return { ...base, kind: 'id', id: s };
+  return { ...base, kind: 'named', name: s };
+}
+
+function lookup(p) {
+  if (p.kind === 'id') return sf(`/cards/${encodeURIComponent(p.id)}`);
+  if (p.kind === 'set') return sf(`/cards/${encodeURIComponent(p.set.toLowerCase())}/${encodeURIComponent(p.num)}${p.lang ? '/' + p.lang : ''}`);
+  return sf(`/cards/named?fuzzy=${encodeURIComponent(p.name)}${p.set ? '&set=' + encodeURIComponent(p.set.toLowerCase()) : ''}`, {}, 550);
+}
+
+function snap(c) {
+  const faces = c.card_faces || [];
+  const f0 = faces[0] || {};
+  const img = c.image_uris || f0.image_uris || {};
+  const back = !c.image_uris && faces[1]?.image_uris ? faces[1].image_uris : null;
+  const colors = c.colors || [...new Set(faces.flatMap(f => f.colors || []))];
+  return {
+    name: c.name, set: c.set, setName: c.set_name, num: c.collector_number, lang: c.lang, rarity: c.rarity,
+    mana: c.mana_cost ?? faces.map(f => f.mana_cost).filter(Boolean).join(' // '),
+    cmc: c.cmc ?? 0, type: c.type_line || faces.map(f => f.type_line).filter(Boolean).join(' // '),
+    colors, ci: c.color_identity || [],
+    text: c.oracle_text ?? faces.map(f => (f.name ? f.name + '\n' : '') + (f.oracle_text || '')).join('\n\n'),
+    img: img.normal || null, imgLarge: img.large || img.normal || null,
+    back: back?.normal || null, backLarge: back?.large || back?.normal || null,
+    uri: c.scryfall_uri, prices: c.prices || {}, finishes: c.finishes || ['nonfoil'],
+    artist: c.artist || '', released: c.released_at || '', priced: new Date().toISOString().slice(0, 10)
+  };
+}
+
+/* ---------- collection ---------- */
+const priceKey = f => f === 'foil' ? 'usd_foil' : f === 'etched' ? 'usd_etched' : 'usd';
+function price(e) { const v = parseFloat(e.card.prices?.[priceKey(e.finish)]); return isNaN(v) ? null : v; }
+const money = v => v == null ? '—' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const finishLabel = f => ({ nonfoil: 'Non-foil', foil: 'Foil', etched: 'Etched' }[f] || f);
+
+function addToCollection(card, qty, finish, tags) {
+  const key = card.id + '|' + finish;
+  let e = state.cards.find(x => x.key === key);
+  if (e) { e.qty += qty; e.card = snap(card); for (const t of tags) if (!e.tags.includes(t)) e.tags.push(t); }
+  else { e = { key, id: card.id, qty, finish, tags: [...tags], notes: '', added: new Date().toISOString(), card: snap(card) }; state.cards.push(e); }
+  return e;
+}
+
+function commit(skipRender) {
+  rev++;
+  state.updated = new Date().toISOString();
+  store(LS.col, state);
+  meta.dirty = true; store(LS.meta, meta);
+  if (!skipRender) render();
+  if (connected()) { setSync('dirty'); if (gh.mode === 'auto') schedulePush(); }
+  else setSync('off');
+}
+
+/* ---------- adding ---------- */
+let adding = false;
+async function addFromInput() {
+  if (adding) return;
+  const lines = $('#input').value.split(/\r?\n/).map(parseLine).filter(Boolean);
+  if (!lines.length) { toast('Paste a Scryfall link (or a card name) first.'); return; }
+  adding = true; $('#btnAdd').disabled = true;
+  const defQty = Math.max(1, Math.min(999, parseInt($('#addQty').value) || 1));
+  const defFinish = $('#addFinish').value;
+  const tags = $('#addTags').value.split(',').map(t => t.trim()).filter(Boolean);
+  const log = $('#log');
+  const rows = lines.map(p => {
+    const r = document.createElement('div'); r.className = 'logrow wait';
+    r.innerHTML = `<div class="t"><div>${esc(p.raw)}</div><div class="sub">waiting…</div></div>`;
+    log.prepend(r); return r;
+  });
+  const failed = [];
+  let ok = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const p = lines[i], r = rows[i];
+    $('#progress').textContent = `${i + 1} / ${lines.length}`;
+    if (p.error) { fail(r, p.raw, p.error); failed.push(p.raw); continue; }
+    try {
+      const card = await lookup(p);
+      if (card.object !== 'card') throw new Error('Not a card');
+      const qty = p.qty || defQty;
+      let finish = p.finish || defFinish, note = '';
+      const fins = card.finishes || ['nonfoil'];
+      if (!fins.includes(finish)) { note = ` · no ${finishLabel(finish).toLowerCase()} printing, added as ${finishLabel(fins[0]).toLowerCase()}`; finish = fins[0]; }
+      const e = addToCollection(card, qty, finish, tags);
+      store(LS.col, state);
+      ok++;
+      const s = e.card;
+      r.className = 'logrow ok';
+      r.innerHTML = `${s.img ? `<img src="${esc(s.img)}" alt="">` : ''}<div class="t"><div><b>${esc(s.name)}</b> ×${qty}</div>
+        <div class="sub">${esc(s.setName)} #${esc(s.num)} · ${finishLabel(finish)}${esc(note)}</div></div>
+        <button class="linkbtn">undo</button>`;
+      r.querySelector('button').onclick = () => { undoAdd(e.key, qty); r.remove(); };
+    } catch (err) { fail(r, p.raw, err.message); failed.push(p.raw); }
+  }
+  $('#progress').textContent = '';
+  $('#input').value = failed.join('\n');
+  adding = false; $('#btnAdd').disabled = false;
+  if (ok) { commit(); toast(`Added ${ok} card${ok === 1 ? '' : 's'}${failed.length ? ` · ${failed.length} left in the box to fix` : ''}`); }
+  else if (failed.length) toast("Nothing added. The lines that failed are still in the box.");
+}
+function fail(r, raw, msg) {
+  r.className = 'logrow err';
+  r.innerHTML = `<div class="t"><div>${esc(raw)}</div><div class="sub" style="color:var(--red)">${esc(msg)}</div></div>`;
+}
+function undoAdd(key, qty) {
+  const e = state.cards.find(x => x.key === key); if (!e) return;
+  e.qty -= qty; if (e.qty <= 0) state.cards = state.cards.filter(x => x !== e);
+  commit(); toast('Undone');
+}
+
+/* ---------- rendering ---------- */
+const RAR = { common: 0, uncommon: 1, rare: 2, mythic: 3, special: 4, bonus: 4 };
+function symbols(str) {
+  return esc(str).replace(/\{([^}]+)\}/g, (all, s) => {
+    const code = s.replace(/\//g, '').toUpperCase().replace('½', 'HALF').replace('∞', 'INFINITY');
+    return `<img class="ms" src="https://svgs.scryfall.io/card-symbols/${encodeURIComponent(code)}.svg" alt="${esc(all)}" title="${esc(all)}" onerror="this.replaceWith(document.createTextNode(this.alt))">`;
+  });
+}
+
+function buildColorBar() {
+  const box = $('#colors');
+  box.innerHTML = ['W','U','B','R','G','C'].map(c => `<button data-c="${c}" title="${{W:'White',U:'Blue',B:'Black',R:'Red',G:'Green',C:'Colorless'}[c]}"><img src="https://svgs.scryfall.io/card-symbols/${c}.svg" alt="${c}"></button>`).join('')
+    + `<button data-c="M" title="Multicolor only"><span class="m">M</span></button>`;
+  box.onclick = ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    const c = b.dataset.c;
+    filters.colors.has(c) ? filters.colors.delete(c) : filters.colors.add(c);
+    b.classList.toggle('on'); limit = PAGE; render();
+  };
+}
+
+function filtered() {
+  const q = filters.q.trim().toLowerCase();
+  const picked = [...filters.colors].filter(c => 'WUBRG'.includes(c));
+  let list = state.cards.filter(e => {
+    const c = e.card;
+    if (q && !(`${c.name}\n${c.type}\n${c.text}\n${e.tags.join(' ')}\n${e.notes}`.toLowerCase().includes(q))) return false;
+    if (filters.rarity && (filters.rarity === 'special' ? !['special', 'bonus'].includes(c.rarity) : c.rarity !== filters.rarity)) return false;
+    if (filters.set && c.set !== filters.set) return false;
+    if (filters.tag && !e.tags.includes(filters.tag)) return false;
+    if (filters.finish && e.finish !== filters.finish) return false;
+    const cols = c.colors || [];
+    if (filters.colors.has('M') && cols.length < 2) return false;
+    if (picked.length || filters.colors.has('C')) {
+      const hit = picked.some(x => cols.includes(x)) || (filters.colors.has('C') && cols.length === 0);
+      if (!hit) return false;
+    }
+    return true;
+  });
+  const dir = ui.desc ? -1 : 1;
+  const by = {
+    added: (a, b) => a.added.localeCompare(b.added),
+    name: (a, b) => a.card.name.localeCompare(b.card.name),
+    price: (a, b) => (price(a) ?? -1) - (price(b) ?? -1),
+    set: (a, b) => (a.card.released || '').localeCompare(b.card.released || '') || a.card.set.localeCompare(b.card.set) || a.card.num.localeCompare(b.card.num, undefined, { numeric: true }),
+    cmc: (a, b) => (a.card.cmc || 0) - (b.card.cmc || 0),
+    rarity: (a, b) => (RAR[a.card.rarity] ?? 0) - (RAR[b.card.rarity] ?? 0),
+    qty: (a, b) => a.qty - b.qty
+  }[ui.sort] || ((a, b) => 0);
+  list.sort((a, b) => by(a, b) * dir || a.card.name.localeCompare(b.card.name));
+  return list;
+}
+
+function refreshFilterOptions() {
+  const sets = new Map(), tags = new Map();
+  for (const e of state.cards) {
+    const s = sets.get(e.card.set) || { name: e.card.setName, n: 0 }; s.n += e.qty; sets.set(e.card.set, s);
+    for (const t of e.tags) tags.set(t, (tags.get(t) || 0) + e.qty);
+  }
+  const fill = (sel, first, entries) => {
+    const v = sel.value;
+    sel.innerHTML = `<option value="">${first}</option>` + entries.join('');
+    sel.value = [...sel.options].some(o => o.value === v) ? v : '';
+  };
+  fill($('#fSet'), 'Any set', [...sets].sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, s]) => `<option value="${esc(k)}">${esc(s.name)} (${esc(k.toUpperCase())}) · ${s.n}</option>`));
+  fill($('#fTag'), 'Any tag', [...tags].sort((a, b) => a[0].localeCompare(b[0])).map(([t, n]) => `<option value="${esc(t)}">${esc(t)} · ${n}</option>`));
+  filters.set = $('#fSet').value; filters.tag = $('#fTag').value;
+}
+
+function render() {
+  refreshFilterOptions();
+  let total = 0, value = 0;
+  for (const e of state.cards) { total += e.qty; value += (price(e) || 0) * e.qty; }
+  $('#sUnique').textContent = state.cards.length.toLocaleString();
+  $('#sTotal').textContent = total.toLocaleString();
+  $('#sValue').textContent = money(value);
+
+  const list = filtered();
+  const res = $('#results');
+  $('#view').textContent = ui.view === 'grid' ? 'List view' : 'Grid view';
+  $('#dir').textContent = ui.desc ? '↓' : '↑';
+  $('#sort').value = ui.sort;
+
+  if (!state.cards.length) {
+    $('#showing').textContent = '';
+    res.innerHTML = `<div class="empty"><h3>Your binder is empty</h3>Paste a Scryfall card link above to add your first card.${connected() ? '' : '<br><br>Cards are kept in this browser. Open <b>Settings</b> to connect your GitHub data repo so they sync everywhere.'}</div>`;
+    $('#more').classList.add('hidden'); return;
+  }
+  let fq = 0, fv = 0; for (const e of list) { fq += e.qty; fv += (price(e) || 0) * e.qty; }
+  $('#showing').textContent = list.length === state.cards.length ? '' : `Showing ${list.length.toLocaleString()} printings · ${fq.toLocaleString()} cards · ${money(fv)}`;
+  if (!list.length) { res.innerHTML = `<div class="empty">No cards match these filters.</div>`; $('#more').classList.add('hidden'); return; }
+
+  const page = list.slice(0, limit);
+  if (ui.view === 'grid') {
+    res.innerHTML = `<div id="grid">${page.map(e => {
+      const c = e.card, p = price(e);
+      return `<button class="tile" data-key="${esc(e.key)}">
+        <div class="art${e.finish !== 'nonfoil' ? ' foil' : ''}">${c.img ? `<img loading="lazy" src="${esc(c.img)}" alt="${esc(c.name)}">` : `<div class="noimg">${esc(c.name)}</div>`}
+          ${e.qty > 1 ? `<span class="qty">×${e.qty}</span>` : ''}${e.finish !== 'nonfoil' ? `<span class="fin">${finishLabel(e.finish)}</span>` : ''}</div>
+        <div class="cap"><span class="nm">${esc(c.name)}</span><span class="pr">${money(p)}</span></div></button>`;
+    }).join('')}</div>`;
+  } else {
+    res.innerHTML = `<div class="panel" style="padding:4px 6px;overflow:auto"><table><thead><tr>
+      <th class="num">Qty</th><th>Name</th><th>Cost</th><th>Type</th><th>Set</th><th>#</th><th>Finish</th><th>Tags</th><th class="num">Each</th><th class="num">Total</th></tr></thead><tbody>
+      ${page.map(e => { const c = e.card, p = price(e); return `<tr data-key="${esc(e.key)}">
+        <td class="num">${e.qty}</td><td><span class="rar ${esc(c.rarity)}" title="${esc(c.rarity)}"></span>${esc(c.name)}</td>
+        <td>${symbols(c.mana || '')}</td><td>${esc(c.type)}</td><td title="${esc(c.setName)}">${esc(c.set.toUpperCase())}</td><td>${esc(c.num)}</td>
+        <td>${finishLabel(e.finish)}</td><td>${esc(e.tags.join(', '))}</td><td class="num">${money(p)}</td><td class="num">${p == null ? '—' : money(p * e.qty)}</td></tr>`; }).join('')}
+      </tbody></table></div>`;
+  }
+  $('#more').classList.toggle('hidden', list.length <= limit);
+  $('#more').textContent = `Show more (${(list.length - limit).toLocaleString()} left)`;
+}
+
+/* ---------- modal ---------- */
+function openSheet(html, narrow) {
+  const sh = $('#sheet'); sh.className = 'sheet' + (narrow ? ' narrow' : '');
+  sh.innerHTML = `<button class="x" data-close aria-label="Close">×</button>` + html;
+  $('#overlay').classList.remove('hidden');
+  return sh;
+}
+function closeSheet() { $('#overlay').classList.add('hidden'); $('#sheet').innerHTML = ''; if (askResolve) { askResolve('cancel'); askResolve = null; } }
+$('#overlay').addEventListener('mousedown', ev => { if (ev.target.id === 'overlay' || ev.target.closest('[data-close]')) closeSheet(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('#overlay').classList.contains('hidden')) closeSheet(); });
+
+let askResolve = null;
+function ask(title, body, buttons) {
+  return new Promise(res => {
+    const sh = openSheet(`<h2>${esc(title)}</h2><div style="margin:8px 0 16px">${body}</div>
+      <div class="row" style="justify-content:flex-end">${buttons.map(b => `<button class="btn ${b.cls || ''}" data-a="${b.id}">${esc(b.label)}</button>`).join('')}</div>`, true);
+    askResolve = res;
+    sh.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const r = askResolve; askResolve = null; closeSheet(); r && r(b.dataset.a); });
+  });
+}
+
+function openCard(key) {
+  const e = state.cards.find(x => x.key === key); if (!e) return;
+  const c = e.card;
+  let showBack = false;
+  const sh = openSheet(`<div class="detail">
+    <div><div class="art${e.finish !== 'nonfoil' ? ' foil' : ''}" id="dArt">${c.imgLarge ? `<img src="${esc(c.imgLarge)}" alt="${esc(c.name)}">` : `<div class="noimg">${esc(c.name)}</div>`}</div>
+      ${c.backLarge ? `<div class="row" style="justify-content:center"><button class="btn small" id="dFlip">↻ Flip</button></div>` : ''}</div>
+    <div>
+      <h2>${esc(c.name)} <span style="font:400 15px Inter">${symbols(c.mana || '')}</span></h2>
+      <div class="type">${esc(c.type)}</div>
+      ${c.text ? `<div class="oracle">${symbols(c.text)}</div>` : ''}
+      <div class="kv">
+        <span>Printing</span><div><span class="rar ${esc(c.rarity)}"></span>${esc(c.setName)} (${esc(c.set.toUpperCase())}) #${esc(c.num)}${c.lang && c.lang !== 'en' ? ' · ' + esc(c.lang.toUpperCase()) : ''}${c.artist ? ` · <span style="color:var(--muted)">art by ${esc(c.artist)}</span>` : ''}</div>
+        <span>Copies</span><div class="stepper"><button class="btn small" id="dMinus">−</button><b id="dQty">${e.qty}</b><button class="btn small" id="dPlus">+</button></div>
+        <span>Finish</span><div><select id="dFinish" style="width:auto">${(c.finishes || ['nonfoil']).map(f => `<option value="${f}"${f === e.finish ? ' selected' : ''}>${finishLabel(f)}</option>`).join('')}</select></div>
+        <span>Prices</span><div class="prices">${['usd', 'usd_foil', 'usd_etched'].filter(k => c.prices?.[k]).map(k => `<span><em>${k === 'usd' ? 'Non-foil' : k === 'usd_foil' ? 'Foil' : 'Etched'}</em>$${esc(c.prices[k])}</span>`).join('') || '<span style="color:var(--muted)">No price listed</span>'}
+          <span style="color:var(--muted);font-size:11px">as of ${esc(c.priced || '?')}</span></div>
+        <span>Added</span><div>${new Date(e.added).toLocaleDateString()}</div>
+      </div>
+      <div class="field"><label>Tags (comma-separated)</label><input type="text" id="dTags" value="${esc(e.tags.join(', '))}"></div>
+      <div class="field"><label>Notes</label><textarea id="dNotes" style="min-height:60px;font-family:Inter">${esc(e.notes)}</textarea></div>
+      <div class="row" style="justify-content:space-between;margin-top:14px">
+        <button class="btn danger" id="dDel">Remove from collection</button>
+        <a class="btn" href="${esc(c.uri)}" target="_blank" rel="noopener" style="text-decoration:none;color:var(--text)">Open on Scryfall ↗</a>
+      </div>
+    </div></div>`);
+  const setQty = n => { e.qty = n; $('#dQty', sh).textContent = n; commit(); };
+  $('#dPlus', sh).onclick = () => setQty(e.qty + 1);
+  $('#dMinus', sh).onclick = async () => {
+    if (e.qty > 1) return setQty(e.qty - 1);
+    removeEntry(e);
+  };
+  $('#dDel', sh).onclick = () => removeEntry(e);
+  $('#dFlip', sh) && ($('#dFlip', sh).onclick = () => { showBack = !showBack; $('#dArt img', sh).src = showBack ? c.backLarge : c.imgLarge; });
+  $('#dTags', sh).onchange = ev => { e.tags = [...new Set(ev.target.value.split(',').map(t => t.trim()).filter(Boolean))]; commit(); };
+  $('#dNotes', sh).onchange = ev => { e.notes = ev.target.value; commit(); };
+  $('#dFinish', sh).onchange = ev => {
+    const f = ev.target.value, nk = e.id + '|' + f, other = state.cards.find(x => x.key === nk);
+    if (nk === e.key) return;
+    if (other) { other.qty += e.qty; for (const t of e.tags) if (!other.tags.includes(t)) other.tags.push(t); if (e.notes) other.notes = [other.notes, e.notes].filter(Boolean).join('\n'); state.cards = state.cards.filter(x => x !== e); commit(); openCard(nk); toast(`Merged with your ${finishLabel(f).toLowerCase()} copies`); }
+    else { e.finish = f; e.key = nk; commit(); openCard(nk); }
+  };
+}
+async function removeEntry(e) {
+  const a = await ask('Remove this card?', `Remove <b>${esc(e.card.name)}</b> (${finishLabel(e.finish)}, ×${e.qty}) from your collection?`,
+    [{ id: 'cancel', label: 'Keep it' }, { id: 'yes', label: 'Remove', cls: 'danger' }]);
+  if (a !== 'yes') { openCard(e.key); return; }
+  state.cards = state.cards.filter(x => x !== e); commit(); toast('Removed');
+}
+
+/* ---------- GitHub sync ---------- */
+const SYNC_LABEL = { off: 'Not connected · saved in this browser only', syncing: 'Syncing with GitHub…', dirty: 'Unsynced changes · click to save now', ok: 'Saved to GitHub', error: 'Sync error' };
+function setSync(s, msg) { const d = $('#sync'); d.className = 'sync ' + s; d.title = msg ? `${SYNC_LABEL[s]}: ${msg}` : SYNC_LABEL[s]; }
+const connected = () => !!(gh.token && gh.owner && gh.repo);
+const encPath = p => p.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+const contentsUrl = () => `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/${encPath(gh.path)}`;
+
+function b64encode(str) { const bytes = new TextEncoder().encode(str); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
+function b64decode(b64) { const bin = atob(b64.replace(/\s/g, '')); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+
+async function ghFetch(url, opts = {}) {
+  try {
+    return await fetch(url, { ...opts, cache: 'no-store', headers: { Authorization: `Bearer ${gh.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) } });
+  } catch { throw new Error("Couldn't reach GitHub"); }
+}
+async function ghErr(res) {
+  const j = await res.json().catch(() => ({}));
+  if (res.status === 401) return 'GitHub rejected the token (expired or mistyped?)';
+  if (res.status === 403) return 'The token doesn\'t have permission. It needs Contents: Read and write on the data repo.';
+  return j.message ? `GitHub: ${j.message}` : `GitHub error ${res.status}`;
+}
+async function pull() {
+  const ref = '?ref=' + encodeURIComponent(gh.branch);
+  const res = await ghFetch(contentsUrl() + ref);
+  if (res.status === 404) {
+    const repo = await ghFetch(`https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}`);
+    if (!repo.ok) throw new Error(`Can't find ${gh.owner}/${gh.repo}, or the token can't see it.`);
+    return { missing: true, sha: null, data: null };
+  }
+  if (!res.ok) throw new Error(await ghErr(res));
+  const j = await res.json();
+  let text;
+  if (j.content && j.encoding === 'base64') text = b64decode(j.content);
+  else {
+    const raw = await ghFetch(contentsUrl() + ref, { headers: { Accept: 'application/vnd.github.raw+json' } });
+    if (!raw.ok) throw new Error(await ghErr(raw));
+    text = await raw.text();
+  }
+  let data; try { data = JSON.parse(text); } catch { throw new Error(`${gh.path} on GitHub isn't valid JSON`); }
+  return { missing: false, sha: j.sha, data };
+}
+
+let pushTimer = null, pushing = false;
+function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(push, 6000); }
+async function push() {
+  clearTimeout(pushTimer);
+  if (!connected()) return;
+  if (pushing) { schedulePush(); return; }
+  pushing = true; setSync('syncing');
+  const myRev = rev;
+  try {
+    const n = state.cards.reduce((a, e) => a + e.qty, 0);
+    const body = { message: `Binder: ${state.cards.length} printings, ${n} cards`, content: b64encode(JSON.stringify(state, null, 1)), branch: gh.branch };
+    if (meta.sha) body.sha = meta.sha;
+    const res = await ghFetch(contentsUrl(), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (res.status === 409 || res.status === 422) { pushing = false; return resolveConflict(); }
+    if (!res.ok) throw new Error(await ghErr(res));
+    const j = await res.json();
+    meta.sha = j.content.sha;
+    if (rev === myRev) { meta.dirty = false; setSync('ok'); } else { setSync('dirty'); schedulePush(); }
+    store(LS.meta, meta);
+  } catch (e) { setSync('error', e.message); toast(e.message, 5000); }
+  pushing = false;
+}
+
+async function resolveConflict(remote) {
+  setSync('syncing');
+  try { remote = remote || await pull(); } catch (e) { setSync('error', e.message); toast(e.message, 5000); return; }
+  if (remote.missing) { meta.sha = null; store(LS.meta, meta); return push(); }
+  if (remote.sha === meta.sha) { setSync('error', 'GitHub refused the save'); toast('GitHub refused the save. Check the branch name in Settings.', 5000); return; }
+  const r = normalize(remote.data);
+  const cnt = d => d.cards.reduce((a, e) => a + e.qty, 0);
+  const when = d => d.updated ? new Date(d.updated).toLocaleString() : 'unknown';
+  const choice = await ask('Your collection changed in two places',
+    `The copy on GitHub was changed somewhere else (another device or a manual edit) since this browser last synced.<br><br>
+     <b>GitHub:</b> ${r.cards.length} printings, ${cnt(r)} cards, last changed ${esc(when(r))}<br>
+     <b>This browser:</b> ${state.cards.length} printings, ${cnt(state)} cards, last changed ${esc(when(state))}<br><br>
+     Which one should win? The other one is replaced.`,
+    [{ id: 'cancel', label: 'Decide later' }, { id: 'remote', label: 'Use GitHub copy' }, { id: 'local', label: 'Keep this browser', cls: 'primary' }]);
+  if (choice === 'local') { meta.sha = remote.sha; store(LS.meta, meta); return push(); }
+  if (choice === 'remote') return adopt(remote);
+  setSync('dirty', 'conflict waiting');
+}
+function adopt(remote) { state = normalize(remote.data); meta = { sha: remote.sha, dirty: false }; store(LS.col, state); store(LS.meta, meta); limit = PAGE; render(); setSync('ok'); }
+
+async function sync(quiet) {
+  if (!connected()) { setSync('off'); return; }
+  if (pushing) return;
+  setSync('syncing');
+  try {
+    const remote = await pull();
+    if (remote.missing) { meta.sha = null; store(LS.meta, meta); await push(); if (!quiet) toast('Created ' + gh.path + ' in your data repo'); return; }
+    if (meta.dirty) { if (remote.sha === meta.sha) return push(); return resolveConflict(remote); }
+    if (remote.sha !== meta.sha) { adopt(remote); if (!quiet) toast('Loaded your collection from GitHub'); }
+    else setSync('ok');
+  } catch (e) { setSync('error', e.message); if (!quiet) toast(e.message, 5000); }
+}
+
+/* ---------- settings ---------- */
+function openSettings() {
+  const sh = openSheet(`<h2>Settings</h2>
+    <p class="hint" style="margin-top:0">Your collection is saved in this browser right away, and to <code>${esc(gh.path)}</code> in your private GitHub data repo. The token is only stored in this browser.</p>
+    <div class="grid2">
+      <div class="field"><label>Owner</label><input type="text" id="gOwner" value="${esc(gh.owner)}"></div>
+      <div class="field"><label>Data repo</label><input type="text" id="gRepo" value="${esc(gh.repo)}"></div>
+      <div class="field"><label>Branch</label><input type="text" id="gBranch" value="${esc(gh.branch)}"></div>
+      <div class="field"><label>File</label><input type="text" id="gPath" value="${esc(gh.path)}"></div>
+    </div>
+    <div class="field"><label>Fine-grained token (Contents: Read and write, this repo only)</label><input type="password" id="gToken" value="${esc(gh.token)}" placeholder="github_pat_…" autocomplete="off"></div>
+    <div class="field"><label>Save to GitHub</label><select id="gMode" style="width:auto"><option value="auto">A few seconds after each change</option><option value="manual">Only when I click the dot</option></select></div>
+    <div class="row" style="justify-content:space-between">
+      <span class="hint" id="gState">${esc(SYNC_LABEL[$('#sync').className.replace('sync ', '')] || '')}</span>
+      <span style="display:flex;gap:8px">${connected() ? '<button class="btn" id="gOff">Disconnect</button>' : ''}<button class="btn primary" id="gSave">Save &amp; connect</button></span>
+    </div>
+    <hr class="sep">
+    <h2>Collection</h2>
+    <div class="row">
+      <button class="btn" id="cPrices">↻ Refresh prices &amp; card data</button>
+      <button class="btn" id="cCsv">Export CSV</button>
+      <button class="btn" id="cJson">Export backup (.json)</button>
+      <button class="btn" id="cImport">Import backup…</button>
+      <input type="file" id="cFile" accept=".json,application/json" class="hidden">
+    </div>
+    <p class="hint">Prices come from Scryfall and are saved with each card. Refreshing re-checks every card (about 75 per second).</p>`);
+  $('#gMode', sh).value = gh.mode;
+  $('#gSave', sh).onclick = async () => {
+    const prev = gh;
+    gh = { owner: $('#gOwner', sh).value.trim(), repo: $('#gRepo', sh).value.trim(), branch: $('#gBranch', sh).value.trim() || 'main',
+      path: $('#gPath', sh).value.trim().replace(/^\/+/, '') || 'collection.json', token: $('#gToken', sh).value.trim(), mode: $('#gMode', sh).value };
+    const target = g => [g.owner, g.repo, g.branch, g.path].join('|').toLowerCase();
+    if (target(prev) !== target(gh)) { meta.sha = null; store(LS.meta, meta); }
+    store(LS.gh, gh); closeSheet(); await sync(); render();
+  };
+  $('#gOff', sh) && ($('#gOff', sh).onclick = () => { gh.token = ''; store(LS.gh, gh); setSync('off'); closeSheet(); toast('Disconnected. Your cards stay in this browser.'); });
+  $('#cPrices', sh).onclick = ev => refreshPrices(ev.target);
+  $('#cCsv', sh).onclick = exportCsv;
+  $('#cJson', sh).onclick = () => download(`binder-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state, null, 1), 'application/json');
+  $('#cImport', sh).onclick = () => $('#cFile', sh).click();
+  $('#cFile', sh).onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    let d; try { d = normalize(JSON.parse(await f.text())); } catch { toast("That file isn't a Binder backup"); return; }
+    const a = await ask('Import backup', `The file has <b>${d.cards.length}</b> printings. Add them to your collection, or replace your collection with them?`,
+      [{ id: 'cancel', label: 'Cancel' }, { id: 'replace', label: 'Replace', cls: 'danger' }, { id: 'merge', label: 'Add to mine', cls: 'primary' }]);
+    if (a === 'replace') state.cards = d.cards;
+    else if (a === 'merge') for (const e of d.cards) { const x = state.cards.find(y => y.key === e.key); if (x) { x.qty += e.qty; x.tags = [...new Set([...x.tags, ...e.tags])]; } else state.cards.push(e); }
+    else return;
+    commit(); toast('Imported');
+  };
+}
+
+async function refreshPrices(btn) {
+  if (!state.cards.length) return toast('Nothing to refresh yet');
+  const ids = [...new Set(state.cards.map(e => e.id))];
+  const byId = new Map(); for (const e of state.cards) (byId.get(e.id) || byId.set(e.id, []).get(e.id)).push(e);
+  btn.disabled = true; let done = 0, missing = 0;
+  try {
+    for (let i = 0; i < ids.length; i += 75) {
+      btn.textContent = `Refreshing… ${done}/${ids.length}`;
+      const batch = ids.slice(i, i + 75);
+      const j = await sf('/cards/collection', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifiers: batch.map(id => ({ id })) }) }, 550);
+      for (const c of j.data || []) for (const e of byId.get(c.id) || []) e.card = snap(c);
+      missing += (j.not_found || []).length; done += batch.length;
+    }
+    commit(); toast(`Updated ${done - missing} cards${missing ? ` · ${missing} not found on Scryfall` : ''}`);
+  } catch (e) { toast(e.message, 5000); if (done) commit(); }
+  btn.disabled = false; btn.textContent = '↻ Refresh prices & card data';
+}
+
+function exportCsv() {
+  const q = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const rows = [['Count', 'Name', 'Edition', 'Edition Name', 'Collector Number', 'Finish', 'Language', 'Rarity', 'Price USD', 'Tags', 'Notes', 'Scryfall ID']];
+  for (const e of [...state.cards].sort((a, b) => a.card.name.localeCompare(b.card.name)))
+    rows.push([e.qty, e.card.name, e.card.set, e.card.setName, e.card.num, e.finish, e.card.lang, e.card.rarity, price(e) ?? '', e.tags.join('; '), e.notes, e.id]);
+  download(`binder-${new Date().toISOString().slice(0, 10)}.csv`, rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv');
+}
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------- wiring ---------- */
+buildColorBar();
+$('#addFinish').value = ui.finish;
+$('#addFinish').onchange = ev => { ui.finish = ev.target.value; store(LS.ui, ui); };
+$('#btnAdd').onclick = addFromInput;
+$('#input').addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); addFromInput(); } });
+let qT; $('#q').oninput = ev => { clearTimeout(qT); qT = setTimeout(() => { filters.q = ev.target.value; limit = PAGE; render(); }, 150); };
+for (const [id, k] of [['#fRarity', 'rarity'], ['#fSet', 'set'], ['#fTag', 'tag'], ['#fFinish', 'finish']]) $(id).onchange = ev => { filters[k] = ev.target.value; limit = PAGE; render(); };
+$('#sort').onchange = ev => { ui.sort = ev.target.value; ui.desc = ['added', 'price', 'qty', 'rarity'].includes(ui.sort); store(LS.ui, ui); render(); };
+$('#dir').onclick = () => { ui.desc = !ui.desc; store(LS.ui, ui); render(); };
+$('#view').onclick = () => { ui.view = ui.view === 'grid' ? 'list' : 'grid'; store(LS.ui, ui); render(); };
+$('#more').onclick = () => { limit += PAGE; render(); };
+$('#results').addEventListener('click', ev => { const t = ev.target.closest('[data-key]'); if (t) openCard(t.dataset.key); });
+$('#btnSettings').onclick = openSettings;
+$('#sync').onclick = () => { if (!connected()) return openSettings(); if (meta.dirty) push(); else sync(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && connected() && !meta.dirty && !pushing) sync(true); });
+window.addEventListener('beforeunload', ev => { if (connected() && meta.dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+
+render();
+if (connected()) sync(true); else setSync('off');
+</script>
+</body>
+</html>
